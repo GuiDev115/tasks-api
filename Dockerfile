@@ -23,9 +23,6 @@ COPY . .
 COPY --from=deps /var/www/html/vendor vendor/
 
 RUN composer dump-autoload --optimize \
-    && php artisan config:cache \
-    && php artisan route:cache \
-    && php artisan view:cache \
     && chown -R www-data:www-data storage bootstrap/cache
 
 # --- production stage ---
