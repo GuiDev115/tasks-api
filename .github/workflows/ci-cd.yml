@@ -108,7 +108,5 @@ jobs:
       - name: Deploy no Kubernetes
         run: |
           kubectl apply -f k8s/
-          kubectl set image deployment/tasks-api \
-            tasks-api=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest \
-            -n tasks-app
+          kubectl rollout restart deployment/tasks-api -n tasks-app
           kubectl rollout status deployment/tasks-api -n tasks-app --timeout=120s
