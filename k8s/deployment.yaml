@@ -25,7 +25,7 @@ spec:
                 name: tasks-api-secret
           volumeMounts:
             - name: sqlite-data
-              mountPath: /var/www/html/database
+              mountPath: /var/www/html/storage/database
           readinessProbe:
             httpGet:
               path: /api/tasks
