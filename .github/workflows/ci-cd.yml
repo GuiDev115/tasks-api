@@ -97,21 +97,13 @@ jobs:
   # ─── Etapa 3: Deploy no Kubernetes ─────────────────────────────
   deploy:
     name: Deploy
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     needs: build
     if: github.ref == 'refs/heads/main'
 
     steps:
       - name: Checkout do código
         uses: actions/checkout@v4
-
-      - name: Configurar kubectl
-        uses: azure/setup-kubectl@v3
-
-      - name: Configurar kubeconfig
-        run: |
-          mkdir -p $HOME/.kube
-          echo "${{ secrets.KUBECONFIG }}" | base64 -d > $HOME/.kube/config
 
       - name: Deploy no Kubernetes
         run: |
