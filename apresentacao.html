@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trabalho Final DevOps — Tasks API</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0d1117;
+    color: #e6edf3;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .deck {
+    width: 100%;
+    height: 100vh;
+    position: relative;
+  }
+
+  .slide {
+    display: none;
+    position: absolute;
+    inset: 0;
+    padding: 60px 80px;
+    flex-direction: column;
+    justify-content: center;
+    animation: fadeIn .3s ease;
+  }
+
+  .slide.active { display: flex; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* slide types */
+  .slide-cover   { background: linear-gradient(135deg, #161b22 0%, #0d1117 100%); align-items: center; text-align: center; }
+  .slide-content { background: #161b22; }
+  .slide-code    { background: #0d1117; }
+  .slide-end     { background: linear-gradient(135deg, #1a2a1a 0%, #0d1117 100%); align-items: center; text-align: center; }
+
+  /* typography */
+  .label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #3fb950;
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-size: 52px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: #e6edf3;
+    margin-bottom: 20px;
+  }
+
+  h2 {
+    font-size: 36px;
+    font-weight: 700;
+    color: #e6edf3;
+    margin-bottom: 32px;
+    padding-bottom: 16px;
+    border-bottom: 2px solid #21262d;
+  }
+
+  h3 {
+    font-size: 20px;
+    font-weight: 600;
+    color: #3fb950;
+    margin-bottom: 10px;
+    margin-top: 24px;
+  }
+
+  .subtitle {
+    font-size: 22px;
+    color: #8b949e;
+    margin-bottom: 40px;
+    line-height: 1.5;
+  }
+
+  p { font-size: 18px; color: #8b949e; line-height: 1.7; margin-bottom: 12px; }
+
+  /* tags/badges */
+  .tags { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 32px; }
+  .tag {
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid;
+  }
+  .tag-green  { background: #0f2a0f; border-color: #3fb950; color: #3fb950; }
+  .tag-blue   { background: #0d2340; border-color: #388bfd; color: #388bfd; }
+  .tag-purple { background: #1f1535; border-color: #bc8cff; color: #bc8cff; }
+  .tag-yellow { background: #2a1f00; border-color: #d29922; color: #d29922; }
+  .tag-red    { background: #2a0d0d; border-color: #f85149; color: #f85149; }
+
+  /* grid cards */
+  .grid { display: grid; gap: 20px; }
+  .grid-2 { grid-template-columns: 1fr 1fr; }
+  .grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+
+  .card {
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 12px;
+    padding: 24px;
+  }
+
+  .card-icon { font-size: 28px; margin-bottom: 10px; }
+  .card h3   { margin-top: 0; }
+  .card p    { font-size: 15px; margin: 0; }
+
+  /* pipeline */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin: 32px 0;
+  }
+
+  .pipe-step {
+    flex: 1;
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    padding: 20px 16px;
+    text-align: center;
+  }
+
+  .pipe-step .icon { font-size: 32px; display: block; margin-bottom: 8px; }
+  .pipe-step .name { font-size: 16px; font-weight: 700; color: #e6edf3; }
+  .pipe-step .time { font-size: 13px; color: #8b949e; margin-top: 4px; }
+  .pipe-step.green { border-color: #3fb950; background: #0f2a0f; }
+
+  .pipe-arrow {
+    font-size: 22px;
+    color: #3fb950;
+    padding: 0 8px;
+    flex-shrink: 0;
+  }
+
+  /* code block */
+  pre {
+    background: #010409;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+    padding: 24px;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 14px;
+    line-height: 1.7;
+    overflow: auto;
+    color: #e6edf3;
+  }
+
+  .kw  { color: #ff7b72; }
+  .str { color: #a5d6ff; }
+  .cm  { color: #8b949e; font-style: italic; }
+  .fn  { color: #d2a8ff; }
+  .num { color: #79c0ff; }
+  .ok  { color: #3fb950; }
+
+  /* endpoints table */
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+  th { text-align: left; font-size: 13px; color: #8b949e; font-weight: 600; padding: 10px 12px; border-bottom: 1px solid #21262d; }
+  td { padding: 12px; font-size: 15px; border-bottom: 1px solid #21262d; }
+  .method { font-weight: 700; font-family: monospace; }
+  .m-get    { color: #3fb950; }
+  .m-post   { color: #d2a8ff; }
+  .m-put    { color: #d29922; }
+  .m-delete { color: #f85149; }
+  td code { background: #21262d; padding: 2px 8px; border-radius: 4px; font-size: 14px; color: #a5d6ff; font-family: monospace; }
+
+  /* list */
+  ul { list-style: none; margin-top: 8px; }
+  ul li { padding: 10px 0; font-size: 17px; color: #c9d1d9; border-bottom: 1px solid #21262d; display: flex; align-items: flex-start; gap: 10px; }
+  ul li:last-child { border: none; }
+  ul li::before { content: '▸'; color: #3fb950; flex-shrink: 0; }
+
+  /* nav */
+  .nav {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 40px;
+    padding: 10px 20px;
+  }
+
+  .nav button {
+    background: none;
+    border: none;
+    color: #8b949e;
+    font-size: 20px;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: color .2s, background .2s;
+  }
+
+  .nav button:hover { color: #e6edf3; background: #30363d; }
+
+  #slide-counter {
+    font-size: 14px;
+    color: #8b949e;
+    min-width: 60px;
+    text-align: center;
+  }
+
+  /* progress */
+  .progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 3px;
+    background: #3fb950;
+    transition: width .3s ease;
+  }
+
+  .num-big {
+    font-size: 72px;
+    font-weight: 800;
+    color: #3fb950;
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .stat-row { display: flex; gap: 40px; justify-content: center; margin-top: 32px; }
+  .stat { text-align: center; }
+  .stat .n { font-size: 48px; font-weight: 800; color: #3fb950; line-height: 1; }
+  .stat .l { font-size: 14px; color: #8b949e; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div class="progress-bar" id="progress"></div>
+
+<div class="deck">
+
+  <!-- SLIDE 1: CAPA -->
+  <div class="slide slide-cover active">
+    <div class="label">Trabalho Final — DevOps</div>
+    <h1>Tasks API</h1>
+    <p class="subtitle">Microsserviço Laravel com CI/CD via GitHub Actions<br>e deploy em Kubernetes &amp; Nomad</p>
+    <div class="tags">
+      <span class="tag tag-blue">Laravel 11</span>
+      <span class="tag tag-green">GitHub Actions</span>
+      <span class="tag tag-purple">Kubernetes</span>
+      <span class="tag tag-yellow">Nomad</span>
+      <span class="tag tag-red">Docker</span>
+    </div>
+  </div>
+
+  <!-- SLIDE 2: VISÃO GERAL -->
+  <div class="slide slide-content">
+    <h2>Visão Geral do Projeto</h2>
+    <div class="grid grid-3">
+      <div class="card">
+        <div class="card-icon">⚙️</div>
+        <h3>Microsserviço</h3>
+        <p>API REST de tarefas em Laravel 11 com PHP 8.4 e banco SQLite</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔄</div>
+        <h3>CI/CD</h3>
+        <p>Pipeline automatizado no GitHub Actions com 3 etapas sequenciais</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">☸️</div>
+        <h3>Orquestração</h3>
+        <p>Deploy em Kubernetes com manifestos e job Nomad configurado</p>
+      </div>
+    </div>
+    <div class="stat-row">
+      <div class="stat"><div class="n">6</div><div class="l">Testes automatizados</div></div>
+      <div class="stat"><div class="n">3</div><div class="l">Etapas no pipeline</div></div>
+      <div class="stat"><div class="n">2</div><div class="l">Réplicas no cluster</div></div>
+      <div class="stat"><div class="n">2m</div><div class="l">Duração do pipeline</div></div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: API ENDPOINTS -->
+  <div class="slide slide-content">
+    <h2>Endpoints da API</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Método</th>
+          <th>Rota</th>
+          <th>Descrição</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><span class="method m-get">GET</span></td>    <td><code>/api/tasks</code></td>       <td>Lista todas as tarefas</td></tr>
+        <tr><td><span class="method m-post">POST</span></td>  <td><code>/api/tasks</code></td>       <td>Cria uma nova tarefa</td></tr>
+        <tr><td><span class="method m-get">GET</span></td>    <td><code>/api/tasks/{id}</code></td>  <td>Exibe uma tarefa</td></tr>
+        <tr><td><span class="method m-put">PUT</span></td>    <td><code>/api/tasks/{id}</code></td>  <td>Atualiza uma tarefa</td></tr>
+        <tr><td><span class="method m-delete">DELETE</span></td><td><code>/api/tasks/{id}</code></td><td>Remove uma tarefa</td></tr>
+      </tbody>
+    </table>
+    <h3 style="margin-top:28px">Stack tecnológica</h3>
+    <div class="tags" style="justify-content:flex-start">
+      <span class="tag tag-blue">PHP 8.4</span>
+      <span class="tag tag-blue">Laravel 11</span>
+      <span class="tag tag-yellow">SQLite</span>
+      <span class="tag tag-green">Nginx</span>
+      <span class="tag tag-red">Docker Alpine</span>
+      <span class="tag tag-green">GHCR</span>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: PIPELINE OVERVIEW -->
+  <div class="slide slide-content">
+    <h2>Pipeline CI/CD</h2>
+    <p>Dispara automaticamente em todo push na branch <code style="background:#21262d;padding:2px 8px;border-radius:4px;color:#a5d6ff">master</code></p>
+    <div class="pipeline">
+      <div class="pipe-step green">
+        <span class="icon">🧪</span>
+        <div class="name">Testes</div>
+        <div class="time">~15s</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step green">
+        <span class="icon">🐳</span>
+        <div class="name">Build</div>
+        <div class="time">~40s</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step green">
+        <span class="icon">🚀</span>
+        <div class="name">Deploy</div>
+        <div class="time">~1m 30s</div>
+      </div>
+    </div>
+    <div class="grid grid-3" style="margin-top:8px">
+      <div class="card">
+        <p>Roda no <strong style="color:#e6edf3">ubuntu-latest</strong> do GitHub. SQLite em memória para isolamento total.</p>
+      </div>
+      <div class="card">
+        <p>Build da imagem Docker e push para o <strong style="color:#e6edf3">GHCR</strong> com cache entre builds.</p>
+      </div>
+      <div class="card">
+        <p>Roda no <strong style="color:#e6edf3">self-hosted runner</strong> com acesso direto ao cluster Kubernetes.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: ETAPA DE TESTES -->
+  <div class="slide slide-code">
+    <h2>Etapa 1 — Testes</h2>
+    <pre><span class="cm"># .github/workflows/ci-cd.yml</span>
+<span class="kw">test</span>:
+  <span class="kw">name</span>: <span class="str">Testes</span>
+  <span class="kw">runs-on</span>: <span class="str">ubuntu-latest</span>
+  <span class="kw">steps</span>:
+    - <span class="kw">uses</span>: <span class="str">shivammathur/setup-php@v2</span>
+      <span class="kw">with</span>:
+        <span class="kw">php-version</span>: <span class="str">'8.4'</span>
+        <span class="kw">extensions</span>: <span class="str">pdo, pdo_sqlite, sqlite3</span>
+
+    - <span class="kw">name</span>: <span class="str">Executar testes</span>
+      <span class="kw">run</span>: <span class="fn">php artisan test</span>
+      <span class="kw">env</span>:
+        <span class="kw">DB_CONNECTION</span>: <span class="str">sqlite</span>
+        <span class="kw">DB_DATABASE</span>:   <span class="str">':memory:'</span>  <span class="cm"># banco em memória</span></pre>
+    <div class="tags" style="justify-content:flex-start;margin-top:20px">
+      <span class="tag tag-green">✓ 6 testes passando</span>
+      <span class="tag tag-blue">CRUD completo</span>
+      <span class="tag tag-blue">Validações</span>
+      <span class="tag tag-yellow">RefreshDatabase</span>
+    </div>
+  </div>
+
+  <!-- SLIDE 6: ETAPA DE BUILD -->
+  <div class="slide slide-code">
+    <h2>Etapa 2 — Build</h2>
+    <pre><span class="kw">build</span>:
+  <span class="kw">needs</span>: test  <span class="cm"># só roda se testes passarem</span>
+  <span class="kw">permissions</span>:
+    <span class="kw">packages</span>: <span class="str">write</span>  <span class="cm"># push para GHCR</span>
+  <span class="kw">steps</span>:
+    - <span class="kw">uses</span>: <span class="str">docker/login-action@v3</span>
+      <span class="kw">with</span>:
+        <span class="kw">registry</span>: <span class="str">ghcr.io</span>
+        <span class="kw">password</span>: <span class="str">${{ secrets.GITHUB_TOKEN }}</span>
+
+    - <span class="kw">uses</span>: <span class="str">docker/build-push-action@v5</span>
+      <span class="kw">with</span>:
+        <span class="kw">push</span>:       <span class="ok">true</span>
+        <span class="kw">tags</span>:       <span class="str">ghcr.io/guidev115/tasks-api:latest</span>
+        <span class="kw">cache-from</span>: <span class="str">type=gha</span>  <span class="cm"># cache entre builds</span>
+        <span class="kw">cache-to</span>:   <span class="str">type=gha,mode=max</span></pre>
+    <div class="tags" style="justify-content:flex-start;margin-top:20px">
+      <span class="tag tag-red">Multi-stage Dockerfile</span>
+      <span class="tag tag-blue">PHP 8.4 Alpine</span>
+      <span class="tag tag-green">Cache GHA</span>
+      <span class="tag tag-purple">GHCR</span>
+    </div>
+  </div>
+
+  <!-- SLIDE 7: DOCKERFILE -->
+  <div class="slide slide-code">
+    <h2>Dockerfile — Multi-stage</h2>
+    <pre><span class="cm"># Stage 1: dependências</span>
+<span class="kw">FROM</span> <span class="str">php:8.4-fpm-alpine</span> <span class="kw">AS</span> deps
+<span class="kw">COPY</span> composer.json composer.lock ./
+<span class="kw">RUN</span>  composer install --no-dev --no-scripts
+
+<span class="cm"># Stage 2: build da aplicação</span>
+<span class="kw">FROM</span> <span class="str">php:8.4-fpm-alpine</span> <span class="kw">AS</span> build
+<span class="kw">COPY</span> . .
+<span class="kw">COPY</span> --from=deps vendor/ vendor/
+<span class="kw">RUN</span>  composer dump-autoload --optimize
+
+<span class="cm"># Stage 3: imagem final de produção</span>
+<span class="kw">FROM</span> build <span class="kw">AS</span> production
+<span class="kw">COPY</span> docker/nginx.conf /etc/nginx/nginx.conf
+<span class="kw">COPY</span> docker/start.sh   /start.sh
+<span class="kw">EXPOSE</span> <span class="num">8080</span>
+<span class="kw">CMD</span>    [<span class="str">"/start.sh"</span>]</pre>
+  </div>
+
+  <!-- SLIDE 8: ETAPA DE DEPLOY -->
+  <div class="slide slide-code">
+    <h2>Etapa 3 — Deploy</h2>
+    <pre><span class="kw">deploy</span>:
+  <span class="kw">needs</span>:    build
+  <span class="kw">runs-on</span>:  <span class="str">self-hosted</span>  <span class="cm"># acesso ao cluster local</span>
+  <span class="kw">steps</span>:
+    - <span class="kw">name</span>: <span class="str">Deploy no Kubernetes</span>
+      <span class="kw">run</span>: |
+        <span class="cm"># aplica todos os manifestos</span>
+        kubectl apply -f k8s/
+
+        <span class="cm"># força pull da nova imagem</span>
+        kubectl rollout restart deployment/tasks-api -n tasks-app
+
+        <span class="cm"># aguarda rollout completar</span>
+        kubectl rollout status deployment/tasks-api \
+          -n tasks-app --timeout=120s</pre>
+    <div class="tags" style="justify-content:flex-start;margin-top:20px">
+      <span class="tag tag-purple">self-hosted runner</span>
+      <span class="tag tag-green">kubectl apply</span>
+      <span class="tag tag-blue">Rolling update</span>
+      <span class="tag tag-yellow">Health check</span>
+    </div>
+  </div>
+
+  <!-- SLIDE 9: KUBERNETES -->
+  <div class="slide slide-content">
+    <h2>Manifestos Kubernetes</h2>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>namespace.yaml</h3>
+        <p>Isola a aplicação no namespace <code style="background:#0d1117;padding:2px 6px;border-radius:4px;color:#a5d6ff">tasks-app</code></p>
+      </div>
+      <div class="card">
+        <h3>secret.yaml</h3>
+        <p>APP_KEY, APP_ENV, DB_CONNECTION e DB_DATABASE armazenados com segurança</p>
+      </div>
+      <div class="card">
+        <h3>deployment.yaml</h3>
+        <ul style="margin-top:8px">
+          <li>2 réplicas com rolling update</li>
+          <li>Readiness e liveness probes</li>
+          <li>Limites de CPU e memória</li>
+          <li>Volume para SQLite</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>service.yaml</h3>
+        <p>ClusterIP expondo porta 80 → 8080 para comunicação interna no cluster</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 10: NOMAD -->
+  <div class="slide slide-code">
+    <h2>Job Nomad</h2>
+    <pre><span class="kw">job</span> <span class="str">"tasks-api"</span> {
+  <span class="kw">datacenters</span> = [<span class="str">"dc1"</span>]
+  <span class="kw">type</span>        = <span class="str">"service"</span>
+
+  <span class="kw">group</span> <span class="str">"web"</span> {
+    <span class="kw">count</span> = <span class="num">2</span>  <span class="cm"># 2 instâncias</span>
+
+    <span class="kw">task</span> <span class="str">"tasks-api"</span> {
+      <span class="kw">driver</span> = <span class="str">"docker"</span>
+      <span class="kw">config</span> {
+        <span class="kw">image</span> = <span class="str">"ghcr.io/guidev115/tasks-api:latest"</span>
+      }
+      <span class="kw">resources</span> {
+        <span class="kw">cpu</span>    = <span class="num">256</span>
+        <span class="kw">memory</span> = <span class="num">256</span>
+      }
+    }
+
+    <span class="kw">service</span> {
+      <span class="kw">check</span> { <span class="kw">type</span> = <span class="str">"http"</span>; <span class="kw">path</span> = <span class="str">"/api/tasks"</span> }
+    }
+  }
+}</pre>
+  </div>
+
+  <!-- SLIDE 11: RESULTADO FINAL -->
+  <div class="slide slide-end">
+    <div class="label">Resultado</div>
+    <h1 style="font-size:40px">Pipeline 100% funcional</h1>
+    <div class="stat-row">
+      <div class="stat"><div class="n">✓</div><div class="l">Testes</div></div>
+      <div class="stat"><div class="n">✓</div><div class="l">Build</div></div>
+      <div class="stat"><div class="n">✓</div><div class="l">Deploy</div></div>
+    </div>
+    <div class="tags" style="margin-top:40px">
+      <span class="tag tag-green">Laravel 11</span>
+      <span class="tag tag-green">GitHub Actions</span>
+      <span class="tag tag-green">Docker + GHCR</span>
+      <span class="tag tag-green">Kubernetes</span>
+      <span class="tag tag-green">Nomad</span>
+    </div>
+    <p style="margin-top:40px;font-size:16px">github.com/GuiDev115/tasks-api</p>
+  </div>
+
+</div>
+
+<!-- NAV -->
+<div class="nav">
+  <button onclick="prev()" title="Anterior">&#8592;</button>
+  <span id="slide-counter">1 / 11</span>
+  <button onclick="next()" title="Próximo">&#8594;</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const counter = document.getElementById('slide-counter');
+  const progress = document.getElementById('progress');
+  let cur = 0;
+
+  function show(n) {
+    slides[cur].classList.remove('active');
+    cur = (n + slides.length) % slides.length;
+    slides[cur].classList.add('active');
+    counter.textContent = `${cur + 1} / ${slides.length}`;
+    progress.style.width = `${((cur + 1) / slides.length) * 100}%`;
+  }
+
+  function next() { show(cur + 1); }
+  function prev() { show(cur - 1); }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')                    { e.preventDefault(); prev(); }
+  });
+
+  show(0);
+</script>
+</body>
+</html>
