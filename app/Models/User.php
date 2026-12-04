@@ -18,7 +18,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     /**
-     * Get the attributes that should be cast. teste
+     * Get the attributes that should be cast. testes
      *
      * @return array<string, string>
      */
