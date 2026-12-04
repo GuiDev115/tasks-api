@@ -1,6 +1,6 @@
 # Tasks API — Trabalho Final DevOps
 
-API REST de gerenciamento de tarefas construída com **Laravel 11**, conteinerizada com **Docker** e com pipeline **CI/CD** via **GitHub Actions**. O deploy é suportado tanto em **Kubernetes** quanto em **Nomad**.
+API REST de gerenciamento de tarefas construída com **Laravel 11**, conteinerizada com **Docker** e com pipeline **CI/CD** via **GitHub Actions**. O deploy é suportado tanto em **Kubernetes** quanto em **Nomad**....
 
 ## Tecnologias
 
